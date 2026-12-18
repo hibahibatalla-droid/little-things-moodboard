@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <title>little things — moodboard</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Little things home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>little things</span>
+        </a>
+        <div class="topbar-right">
+          <span class="saved-status"><span class="status-dot"></span> Saved on this device</span>
+          <button class="avatar-stack" id="invite-button" type="button" aria-label="Invite friends">
+            <span class="avatar avatar-lilac">J</span>
+            <span class="avatar avatar-peach">M</span>
+            <span class="avatar avatar-green">A</span>
+            <span class="avatar avatar-add">+</span>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="board-heading" aria-labelledby="board-title">
+          <div class="heading-copy">
+            <div class="eyebrow"><span>✦</span> OUR LITTLE CORNER OF THE INTERNET</div>
+            <h1 id="board-title">Things that feel like <em>summer</em></h1>
+            <p class="board-description">A tiny collection of places, colors & little daydreams.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button button-light" id="add-note-button" type="button"><span aria-hidden="true">＋</span> Add a note</button>
+            <button class="button button-dark" id="add-image-button" type="button"><span aria-hidden="true">↗</span> Add a photo</button>
+            <input id="image-input" type="file" accept="image/*" hidden>
+          </div>
+        </section>
+
+        <section class="board-tools" aria-label="Board appearance">
+          <div class="board-meta"><span class="meta-sparkle">✳</span><span id="item-count">6 little things</span><span class="meta-divider">·</span><span>made together</span></div>
+          <div class="palette" aria-label="Choose a board theme">
+            <span class="palette-label">MAKE IT YOURS</span>
+            <button class="swatch swatch-cream active" data-theme="cream" type="button" aria-label="Cream theme" aria-pressed="true"></button>
+            <button class="swatch swatch-pink" data-theme="pink" type="button" aria-label="Blush theme" aria-pressed="false"></button>
+            <button class="swatch swatch-blue" data-theme="blue" type="button" aria-label="Sky theme" aria-pressed="false"></button>
+            <button class="swatch swatch-green" data-theme="green" type="button" aria-label="Sage theme" aria-pressed="false"></button>
+            <button class="swatch swatch-lavender" data-theme="lavender" type="button" aria-label="Lavender theme" aria-pressed="false"></button>
+            <button class="swatch swatch-butter" data-theme="butter" type="button" aria-label="Butter theme" aria-pressed="false"></button>
+            <button class="swatch swatch-peach" data-theme="peach" type="button" aria-label="Peach theme" aria-pressed="false"></button>
+            <button class="swatch swatch-clay" data-theme="clay" type="button" aria-label="Clay theme" aria-pressed="false"></button>
+          </div>
+        </section>
+
+        <section class="moodboard" id="moodboard" aria-label="Summer moodboard"></section>
+
+        <footer class="page-footer">
+          <span>Made with a little bit of everything <span aria-hidden="true">♡</span></span>
+          <span>Drag things around to rearrange</span>
+        </footer>
+      </main>
+    </div>
+
+    <dialog class="note-dialog" id="note-dialog" aria-labelledby="dialog-title">
+      <form method="dialog" id="note-form">
+        <button class="dialog-close" type="button" id="close-dialog" aria-label="Close">×</button>
+        <span class="dialog-kicker">ADD A LITTLE SOMETHING</span>
+        <h2 id="dialog-title">Leave a note</h2>
+        <label for="note-text">What's on your mind?</label>
+        <textarea id="note-text" maxlength="240" placeholder="A place, a feeling, a tiny plan..." required></textarea>
+        <div class="form-bottom">
+          <input id="note-author" maxlength="24" aria-label="Your name" placeholder="Your name" value="You">
+          <button class="button button-dark" type="submit">Add to board <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
