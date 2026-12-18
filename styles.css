@@ -96,7 +96,7 @@ h1 em { color: var(--accent); font-weight: 500; }
 .note-copy { margin: 0; color: #38372f; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size: 17px; line-height: 1.48; }
 .note-author { display: block; margin-top: 17px; color: #807c73; font-size: 10px; }
 .card-move-handle, .card-delete { position: absolute; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; opacity: 0; border: 0; border-radius: 50%; color: #37352e; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(43,39,31,.12); transition: opacity 150ms ease; }
-.card-move-handle { top: 8px; left: 8px; font-size: 19px; touch-action: none; user-select: none; }
+.card-move-handle { top: 8px; left: 8px; width: 38px; height: 38px; font-size: 18px; touch-action: none; user-select: none; }
 .card-delete { top: 8px; right: 8px; font-size: 22px; }
 .mood-card:hover .card-move-handle, .card-move-handle:focus-visible, .mood-card:hover .card-delete, .card-delete:focus-visible { opacity: 1; }
 .mood-card.pointer-dragging { pointer-events: none; opacity: .94; transform: none; transition: none; box-shadow: 0 14px 32px rgba(43,39,31,.2); }
