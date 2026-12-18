@@ -6,7 +6,7 @@ A playful, responsive moodboard for collecting photos and notes.
 
 Open `index.html` in a modern browser, or serve this folder with any static web server.
 
-Add notes, upload images (up to 2 MB each), drag cards to rearrange them, and choose from eight board themes. The board and its theme are saved in the current browser using local storage. Typography uses local system fonts, so the app has an editorial feel without loading external fonts.
+Add notes, upload images (up to 2 MB each), drag a card's handle to rearrange it (or focus the handle and use the arrow keys), and choose from eight board themes. The board and its theme are saved in the current browser using local storage. Typography uses local system fonts, so the app has an editorial feel without loading external fonts.
 
 ## Collaboration
 

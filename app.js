@@ -23,6 +23,7 @@ const toast = document.querySelector("#toast");
 const dialog = document.querySelector("#note-dialog");
 let toastTimer;
 let items = loadItems();
+let activeDrag;
 
 function loadItems() {
   try {
@@ -45,11 +46,116 @@ function saveItems() {
   }
 }
 
+function getBoardItemsInOrder() {
+  const itemsById = new Map(items.map((item) => [item.id, item]));
+  return Array.from(board.querySelectorAll(".mood-card"))
+    .map((card) => itemsById.get(card.dataset.id))
+    .filter(Boolean);
+}
+
+function finishPointerDrag(event) {
+  if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+  const drag = activeDrag;
+  activeDrag = null;
+  drag.placeholder.replaceWith(drag.card);
+  drag.card.classList.remove("pointer-dragging");
+  drag.card.style.position = "";
+  drag.card.style.left = "";
+  drag.card.style.top = "";
+  drag.card.style.width = "";
+  drag.card.style.zIndex = "";
+  drag.card.style.margin = "";
+  if (!drag.moved) return;
+  items = getBoardItemsInOrder();
+  saveItems();
+  showToast("Moved item on the board.");
+}
+
+function movePointerDrag(event) {
+  if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+  const drag = activeDrag;
+  const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+  if (!drag.moved && distance < 6) return;
+  drag.moved = true;
+  drag.card.classList.add("pointer-dragging");
+  drag.card.style.left = `${event.clientX - drag.offsetX}px`;
+  drag.card.style.top = `${event.clientY - drag.offsetY}px`;
+
+  const edgeSize = 64;
+  if (event.clientY < edgeSize) {
+    window.scrollBy(0, -Math.ceil((edgeSize - event.clientY) / 5));
+  } else if (event.clientY > window.innerHeight - edgeSize) {
+    window.scrollBy(0, Math.ceil((event.clientY - (window.innerHeight - edgeSize)) / 5));
+  }
+
+  const pointedElement = document.elementFromPoint(event.clientX, event.clientY);
+  const target = pointedElement && pointedElement.closest(".mood-card");
+  if (!target || target === drag.card || target === drag.placeholder) return;
+  const bounds = target.getBoundingClientRect();
+  const placeAfter = event.clientY > bounds.top + bounds.height / 2;
+  if (placeAfter && target.nextElementSibling !== drag.placeholder) {
+    target.after(drag.placeholder);
+  } else if (!placeAfter && target.previousElementSibling !== drag.placeholder) {
+    target.before(drag.placeholder);
+  }
+}
+
+function startPointerDrag(event, card, handle) {
+  if (event.button !== 0 || activeDrag) return;
+  event.preventDefault();
+  const bounds = card.getBoundingClientRect();
+  const placeholder = document.createElement("div");
+  placeholder.className = "mood-card reorder-placeholder";
+  placeholder.style.height = `${bounds.height}px`;
+  card.before(placeholder);
+  document.body.append(card);
+  card.style.position = "fixed";
+  card.style.left = `${bounds.left}px`;
+  card.style.top = `${bounds.top}px`;
+  card.style.width = `${bounds.width}px`;
+  card.style.zIndex = "10";
+  card.style.margin = "0";
+  activeDrag = {
+    card,
+    handle,
+    placeholder,
+    pointerId: event.pointerId,
+    offsetX: event.clientX - bounds.left,
+    offsetY: event.clientY - bounds.top,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
+  };
+  handle.setPointerCapture(event.pointerId);
+}
+
 function createCard(item) {
   const card = document.createElement("article");
   card.className = `mood-card ${item.type === "note" ? `note-card note-${item.color || "lilac"}` : "photo-card"}`;
   card.dataset.id = item.id;
-  card.draggable = true;
+  card.draggable = false;
+
+  const moveHandle = document.createElement("button");
+  moveHandle.className = "card-move-handle";
+  moveHandle.type = "button";
+  moveHandle.setAttribute("aria-label", `Drag to move ${item.type === "image" ? "photo" : "note"}; use arrow keys to reorder`);
+  moveHandle.title = "Drag to move; use ↑ and ↓ to reorder";
+  moveHandle.textContent = "⠿";
+  moveHandle.addEventListener("pointerdown", (event) => startPointerDrag(event, card, moveHandle));
+  moveHandle.addEventListener("pointermove", movePointerDrag);
+  moveHandle.addEventListener("pointerup", finishPointerDrag);
+  moveHandle.addEventListener("pointercancel", finishPointerDrag);
+  moveHandle.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const neighbor = event.key === "ArrowUp" ? card.previousElementSibling : card.nextElementSibling;
+    if (!neighbor || !neighbor.classList.contains("mood-card")) return;
+    if (event.key === "ArrowUp") board.insertBefore(card, neighbor);
+    else board.insertBefore(neighbor, card);
+    items = getBoardItemsInOrder();
+    saveItems();
+    showToast(event.key === "ArrowUp" ? "Moved item earlier on the board." : "Moved item later on the board.");
+  });
 
   const remove = document.createElement("button");
   remove.className = "card-delete";
@@ -61,7 +167,7 @@ function createCard(item) {
     saveItems();
     render();
   });
-  card.append(remove);
+  card.append(moveHandle, remove);
 
   if (item.type === "image") {
     const wrap = document.createElement("div");
@@ -70,6 +176,7 @@ function createCard(item) {
     image.src = item.src;
     image.alt = item.caption || "A photo on the moodboard";
     image.loading = "lazy";
+    image.draggable = false;
     wrap.append(image);
     card.append(wrap);
     if (item.caption) {
@@ -90,29 +197,6 @@ function createCard(item) {
     card.append(pin, text, author);
   }
 
-  card.addEventListener("dragstart", (event) => {
-    card.classList.add("dragging");
-    event.dataTransfer.setData("text/plain", item.id);
-    event.dataTransfer.effectAllowed = "move";
-  });
-  card.addEventListener("dragend", () => card.classList.remove("dragging"));
-  card.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    card.classList.add("drag-over");
-  });
-  card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
-  card.addEventListener("drop", (event) => {
-    event.preventDefault();
-    card.classList.remove("drag-over");
-    const movedId = event.dataTransfer.getData("text/plain");
-    const from = items.findIndex(({ id }) => id === movedId);
-    const to = items.findIndex(({ id }) => id === item.id);
-    if (from < 0 || to < 0 || from === to) return;
-    const [moved] = items.splice(from, 1);
-    items.splice(to, 0, moved);
-    saveItems();
-    render();
-  });
   return card;
 }
 

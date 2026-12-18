@@ -55,7 +55,7 @@ h1 em { color: var(--accent); font-weight: 500; }
 .heading-actions { display: flex; gap: 9px; flex-shrink: 0; padding-bottom: 3px; }
 .button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 600; transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease; }
 .button:hover { transform: translateY(-2px); }
-.button:focus-visible, .swatch:focus-visible, .avatar-stack:focus-visible { outline: 3px solid #aa91c6; outline-offset: 3px; }
+.button:focus-visible, .swatch:focus-visible, .avatar-stack:focus-visible, .card-move-handle:focus-visible, .card-delete:focus-visible { outline: 3px solid #aa91c6; outline-offset: 3px; }
 .button-light { color: #38372f; background: rgba(255,255,255,.55); border-color: rgba(42,40,35,.12); }
 .button-light:hover { background: white; }
 .button-dark { color: white; background: #292820; box-shadow: 0 4px 10px rgba(41,40,32,.12); }
@@ -95,10 +95,12 @@ h1 em { color: var(--accent); font-weight: 500; }
 .note-pin { width: 7px; height: 7px; margin-bottom: 12px; border-radius: 50%; background: rgba(94,77,107,.42); }
 .note-copy { margin: 0; color: #38372f; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size: 17px; line-height: 1.48; }
 .note-author { display: block; margin-top: 17px; color: #807c73; font-size: 10px; }
-.card-delete { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 27px; height: 27px; opacity: 0; border: 0; border-radius: 50%; color: #37352e; background: rgba(255,255,255,.9); font-size: 18px; transition: opacity 150ms ease; }
-.mood-card:hover .card-delete, .card-delete:focus-visible { opacity: 1; }
-.dragging { opacity: .35; }
-.drag-over { outline: 2px dashed #9a88ac; outline-offset: 3px; }
+.card-move-handle, .card-delete { position: absolute; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; opacity: 0; border: 0; border-radius: 50%; color: #37352e; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(43,39,31,.12); transition: opacity 150ms ease; }
+.card-move-handle { top: 8px; left: 8px; font-size: 19px; touch-action: none; user-select: none; }
+.card-delete { top: 8px; right: 8px; font-size: 22px; }
+.mood-card:hover .card-move-handle, .card-move-handle:focus-visible, .mood-card:hover .card-delete, .card-delete:focus-visible { opacity: 1; }
+.mood-card.pointer-dragging { pointer-events: none; opacity: .94; transform: none; transition: none; box-shadow: 0 14px 32px rgba(43,39,31,.2); }
+.reorder-placeholder { transform: none !important; border: 1px dashed #9a88ac; background: rgba(154,136,172,.12) !important; box-shadow: none; pointer-events: none; animation: none; }
 
 .page-footer { display: flex; justify-content: space-between; padding: 14px 0 32px; color: #96928a; font-size: 10px; }
 .page-footer span:first-child span { color: #d78c83; }
@@ -143,6 +145,9 @@ h1 em { color: var(--accent); font-weight: 500; }
 @media (max-width: 380px) {
   .moodboard { columns: 1; }
   .heading-actions .button { padding: 0 10px; font-size: 11px; }
+}
+@media (hover: none) {
+  .card-move-handle, .card-delete { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
