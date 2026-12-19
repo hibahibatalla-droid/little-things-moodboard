@@ -4,9 +4,18 @@ A playful, responsive space for collecting photos, comments, notes, and memories
 
 ## Use the app
 
-Open the public site over HTTPS or open `index.html` in a modern browser. Create a monthly album or a named custom album, choose multiple photos (up to 5 MB each), add comments to photos, and rearrange cards with the touch-friendly handle or arrow keys. Custom albums can be shared or private. Display names are saved on each device and appear on contributions; they are labels, not authenticated accounts.
+Open the public site over HTTPS or open `index.html` in a modern browser. Create a monthly album or a named custom album, choose multiple photos (up to 5 MB each), add comments to photos, and rearrange cards with the touch-friendly handle or arrow keys. Custom albums can be shared or private. The display name shown on contributions is still a friendly label; use the **Sign in** button to create an email/password account and a unique username for selective sharing.
 
-The shared board uses Firebase Realtime Database. Anyone with its invite link can view and edit shared albums, so only share links with people you trust. A private album stays in this browser on this device and is not uploaded or visible to invite-link holders. Private albums are not protected by a login, do not sync to your other devices, and may be removed if you clear this site's browser data. To share one, open it and choose **Share album**; it will be moved to the shared board, where anyone with the invite link can view and edit it. Changes sync when connected; the service worker caches the app shell for quicker loading, but collaborative updates still need an internet connection.
+The shared board uses Firebase Realtime Database. Anyone with its invite link can view and edit shared-board albums, so only share links with people you trust. A private album stays in this browser on this device and is not uploaded or visible to invite-link holders. Private albums are not protected by a login, do not sync to your other devices, and may be removed if you clear this site's browser data.
+
+### Create an account and share with selected friends
+
+1. Open the board link, press **Sign in**, then **New here? Create an account**.
+2. Register with your own email, password (at least 6 characters), and unique username (3–20 letters, numbers, or underscores). Keep your password private.
+3. Ask your friends to create accounts too, then add them in **Friends** using their exact usernames.
+4. Open a private album and choose **Share with friends**. Select the accounts that should have access. A board invite link alone does not grant access to this album.
+
+The selected-friend feature uses Firebase Authentication and the same Realtime Database as the public board; account-only album reads and writes rely on that project's Firebase rules. GitHub Pages publishes only the website files, not Firebase rules or authentication settings. Keep the existing account-only rules deployed when changing Firebase configuration. Changes sync when connected; the service worker caches the app shell for quicker loading, but collaborative updates still need an internet connection.
 
 ## Add it to a phone
 

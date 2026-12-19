@@ -57,6 +57,7 @@ h1 em { color: var(--accent); font-weight: 500; }
 .board-description { margin: 0; color: #77756e; font-size: 14px; }
 .heading-actions { display: flex; gap: 9px; flex-shrink: 0; padding-bottom: 3px; }
 .button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 600; transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease; }
+.button[hidden] { display: none; }
 .button:hover { transform: translateY(-2px); }
 .button:focus-visible, .swatch:focus-visible, .profile-button:focus-visible, .card-move-handle:focus-visible, .card-delete:focus-visible { outline: 3px solid #aa91c6; outline-offset: 3px; }
 .button-light { color: #38372f; background: rgba(255,255,255,.55); border-color: rgba(42,40,35,.12); }
@@ -137,6 +138,17 @@ h1 em { color: var(--accent); font-weight: 500; }
 .dialog-hint { margin: 10px 0 0; color: #89867e; font-size: 10px; line-height: 1.5; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
 .dialog-actions .button { min-height: 38px; }
+.friend-form-row { display: flex; gap: 8px; }
+.friend-form-row .dialog-input { min-width: 0; flex: 1; }
+.friend-form-row .button { min-height: 40px; }
+.friend-list, .friend-select-list { display: grid; gap: 8px; max-height: 240px; margin-top: 14px; overflow-y: auto; }
+.friend-row, .friend-select-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(42,40,35,.09); border-radius: 8px; color: #514e47; background: #fbfaf6; font-size: 12px; }
+.friend-select-option { cursor: pointer; }
+.friend-select-option input { width: 16px; height: 16px; accent-color: #827096; }
+.friend-list-empty { margin: 0; padding: 12px; border-radius: 8px; color: #77756e; background: #f7f5ef; font-size: 11px; line-height: 1.5; }
+.dialog-link { display: block; margin-top: 13px; padding: 0; border: 0; color: #76658b; background: transparent; font-size: 11px; font-weight: 600; text-align: left; }
+.dialog-link:hover { text-decoration: underline; }
+.form-message { margin: 10px 0 0; color: #a34a3d; font-size: 11px; line-height: 1.5; }
 .install-dialog .install-instructions { display: grid; gap: 9px; margin-top: 17px; }
 .install-dialog .install-instructions p { margin: 0; padding: 12px; border-radius: 9px; color: #514e47; background: #f7f5ef; font-size: 12px; line-height: 1.55; }
 .install-dialog .install-instructions strong { color: #38372f; }

@@ -93,6 +93,7 @@ const installDialog = document.querySelector("#install-dialog");
 let toastTimer;
 let albums = loadAlbums();
 let privateAlbums = [];
+let selectiveAlbums = [];
 let privateStorageAvailable = false;
 let activeAlbumId = loadActiveAlbumId();
 let items = getActiveAlbum().items;
@@ -100,10 +101,14 @@ let activeDrag;
 let activeTheme = loadTheme();
 let displayName = loadDisplayName();
 let members = loadMembers();
+let currentAccount = window.friendSharing.currentUser();
+let pendingShareAlbumId = null;
+let accountMode = "sign-in";
 let remoteReady = false;
 let applyingRemote = false;
 let privateDatabasePromise;
 let remoteWriteTimer;
+let selectiveAlbumWriteTimer;
 let remoteEvents;
 let pendingRemoteBoard;
 let albumDialogMode = "new";
@@ -224,15 +229,30 @@ function loadAlbums() {
 }
 
 function findAlbum(id) {
-  return albums.find((album) => album.id === id) || privateAlbums.find((album) => album.id === id);
+  return albums.find((album) => album.id === id)
+    || selectiveAlbums.find((album) => album.id === id)
+    || privateAlbums.find((album) => album.id === id);
 }
 
 function getActiveAlbum() {
-  return findAlbum(activeAlbumId) || albums[0] || privateAlbums[0];
+  return findAlbum(activeAlbumId) || albums[0] || privateAlbums[0] || selectiveAlbums[0];
+}
+
+function getAlbumCount() {
+  return new Set([...albums, ...privateAlbums, ...selectiveAlbums].map((album) => album.id)).size;
 }
 
 function isPrivateAlbum(id = activeAlbumId) {
-  return privateAlbums.some((album) => album.id === id);
+  return !isSelectiveAlbum(id) && privateAlbums.some((album) => album.id === id);
+}
+
+function isSelectiveAlbum(id = activeAlbumId) {
+  return selectiveAlbums.some((album) => album.id === id);
+}
+
+function ownsActiveAlbum() {
+  const album = getActiveAlbum();
+  return isSelectiveAlbum() && album.ownerUid === currentAccount?.uid;
 }
 
 function saveActiveAlbumSelection() {
@@ -311,7 +331,9 @@ function setSavedStatus(message, failed = false) {
 function setCurrentSavedStatus() {
   setSavedStatus(isPrivateAlbum()
     ? "Private · saved on this device"
-    : remoteReady ? "Live with friends" : "Saved on this device");
+    : isSelectiveAlbum()
+      ? "Shared with selected friends"
+      : remoteReady ? "Live with friends" : "Saved on this device");
 }
 
 function saveSharedBoardLocally() {
@@ -343,7 +365,29 @@ function saveSharedBoardLocally() {
 
 function saveItems(forceSharedSync = false) {
   const album = getActiveAlbum();
+  if (isSelectiveAlbum() && !album.canPost) {
+    showToast("You can view this album but can't post to it.");
+    return;
+  }
   if (album) album.items = items;
+  if (isSelectiveAlbum()) {
+    clearTimeout(selectiveAlbumWriteTimer);
+    setSavedStatus("Syncing friend album…");
+    selectiveAlbumWriteTimer = setTimeout(() => {
+      window.friendSharing.saveAlbumItems(boardId, album.id, items)
+        .then(setCurrentSavedStatus)
+        .catch((error) => {
+          setSavedStatus("Couldn't sync friend album", true);
+          showToast("Couldn't sync this friend album. Check your connection.");
+          console.error("Couldn't save a friend-only album.", error);
+        });
+    }, 180);
+    if (forceSharedSync) {
+      saveSharedBoardLocally();
+      if (remoteReady && !applyingRemote) scheduleRemoteSave();
+    }
+    return;
+  }
   if (isPrivateAlbum()) {
     persistPrivateAlbums(privateAlbums)
       .then(() => {
@@ -451,39 +495,43 @@ function createCard(item) {
   card.dataset.id = item.id;
   card.draggable = false;
 
-  const moveHandle = document.createElement("button");
-  moveHandle.className = "card-move-handle";
-  moveHandle.type = "button";
-  moveHandle.setAttribute("aria-label", `Drag to move ${item.type === "image" ? "photo" : "note"}; use arrow keys to reorder`);
-  moveHandle.title = "Drag to move; use ↑ and ↓ to reorder";
-  moveHandle.textContent = "⠿";
-  moveHandle.addEventListener("pointerdown", (event) => startPointerDrag(event, card, moveHandle));
-  moveHandle.addEventListener("pointermove", movePointerDrag);
-  moveHandle.addEventListener("pointerup", finishPointerDrag);
-  moveHandle.addEventListener("pointercancel", finishPointerDrag);
-  moveHandle.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    const neighbor = event.key === "ArrowUp" ? card.previousElementSibling : card.nextElementSibling;
-    if (!neighbor || !neighbor.classList.contains("mood-card")) return;
-    if (event.key === "ArrowUp") board.insertBefore(card, neighbor);
-    else board.insertBefore(neighbor, card);
-    items = getBoardItemsInOrder();
-    saveItems();
-    showToast(event.key === "ArrowUp" ? "Moved item earlier on the board." : "Moved item later on the board.");
-  });
+  const canManageCards = !isSelectiveAlbum() || ownsActiveAlbum();
+  const canPostToAlbum = !isSelectiveAlbum() || getActiveAlbum().canPost;
+  if (canManageCards) {
+    const moveHandle = document.createElement("button");
+    moveHandle.className = "card-move-handle";
+    moveHandle.type = "button";
+    moveHandle.setAttribute("aria-label", `Drag to move ${item.type === "image" ? "photo" : "note"}; use arrow keys to reorder`);
+    moveHandle.title = "Drag to move; use ↑ and ↓ to reorder";
+    moveHandle.textContent = "⠿";
+    moveHandle.addEventListener("pointerdown", (event) => startPointerDrag(event, card, moveHandle));
+    moveHandle.addEventListener("pointermove", movePointerDrag);
+    moveHandle.addEventListener("pointerup", finishPointerDrag);
+    moveHandle.addEventListener("pointercancel", finishPointerDrag);
+    moveHandle.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      const neighbor = event.key === "ArrowUp" ? card.previousElementSibling : card.nextElementSibling;
+      if (!neighbor || !neighbor.classList.contains("mood-card")) return;
+      if (event.key === "ArrowUp") board.insertBefore(card, neighbor);
+      else board.insertBefore(neighbor, card);
+      items = getBoardItemsInOrder();
+      saveItems();
+      showToast(event.key === "ArrowUp" ? "Moved item earlier on the board." : "Moved item later on the board.");
+    });
 
-  const remove = document.createElement("button");
-  remove.className = "card-delete";
-  remove.type = "button";
-  remove.setAttribute("aria-label", "Remove item");
-  remove.textContent = "×";
-  remove.addEventListener("click", () => {
-    items = items.filter(({ id }) => id !== item.id);
-    saveItems();
-    render();
-  });
-  card.append(moveHandle, remove);
+    const remove = document.createElement("button");
+    remove.className = "card-delete";
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove item");
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      items = items.filter(({ id }) => id !== item.id);
+      saveItems();
+      render();
+    });
+    card.append(moveHandle, remove);
+  }
 
   if (item.type === "image") {
     const wrap = document.createElement("div");
@@ -508,13 +556,15 @@ function createCard(item) {
       entry.append(copy, author);
       commentList.append(entry);
     });
-    const addComment = document.createElement("button");
-    addComment.className = "photo-comment-button";
-    addComment.type = "button";
-    addComment.textContent = "＋ Add a comment";
-    addComment.setAttribute("aria-label", "Add a comment to this photo");
-    addComment.addEventListener("click", () => openCommentDialog(item.id));
-    commentList.append(addComment);
+    if (canPostToAlbum) {
+      const addComment = document.createElement("button");
+      addComment.className = "photo-comment-button";
+      addComment.type = "button";
+      addComment.textContent = "＋ Add a comment";
+      addComment.setAttribute("aria-label", "Add a comment to this photo");
+      addComment.addEventListener("click", () => openCommentDialog(item.id));
+      commentList.append(addComment);
+    }
     card.append(commentList);
   } else {
     const pin = document.createElement("div");
@@ -545,33 +595,44 @@ function renderAlbums() {
   document.querySelector("#album-heading").textContent = album.name;
   board.setAttribute("aria-label", `${album.name} album`);
 
-  [...albums, ...privateAlbums].forEach((entry) => {
+  const selectiveIds = new Set(selectiveAlbums.map((entry) => entry.id));
+  [...albums, ...privateAlbums.filter((entry) => !selectiveIds.has(entry.id)), ...selectiveAlbums].forEach((entry) => {
     const privateAlbum = isPrivateAlbum(entry.id);
+    const selectiveAlbum = isSelectiveAlbum(entry.id);
     const tab = document.createElement("button");
-    tab.className = `album-tab${entry.id === activeAlbumId ? " active" : ""}${privateAlbum ? " album-tab-private" : ""}`;
+    tab.className = `album-tab${entry.id === activeAlbumId ? " active" : ""}${privateAlbum || selectiveAlbum ? " album-tab-private" : ""}`;
     tab.type = "button";
     tab.setAttribute("aria-pressed", String(entry.id === activeAlbumId));
-    tab.setAttribute("aria-label", privateAlbum ? `${entry.name}, private to this device` : `${entry.name}, shared`);
-    tab.title = `${entry.items.length} ${entry.items.length === 1 ? "item" : "items"} · ${privateAlbum ? "Private to this device" : "Shared with this board"}`;
+    tab.setAttribute("aria-label", privateAlbum
+      ? `${entry.name}, private to this device`
+      : selectiveAlbum ? `${entry.name}, shared with selected friends` : `${entry.name}, shared`);
+    tab.title = `${entry.items.length} ${entry.items.length === 1 ? "item" : "items"} · ${privateAlbum
+      ? "Private to this device"
+      : selectiveAlbum ? "Shared with selected accounts" : "Shared with this board"}`;
     const label = document.createElement("span");
     label.textContent = entry.name;
     tab.append(label);
-    if (privateAlbum) {
+    if (privateAlbum || selectiveAlbum) {
       const badge = document.createElement("span");
       badge.className = "album-privacy-badge";
-      badge.textContent = "Private";
+      badge.textContent = privateAlbum ? "Private" : "Friends";
       tab.append(badge);
     }
     tab.addEventListener("click", () => selectAlbum(entry.id));
     tabList.append(tab);
   });
   const shareButton = document.querySelector("#share-album-button");
-  shareButton.hidden = !isPrivateAlbum();
-  shareButton.disabled = !remoteReady;
+  shareButton.hidden = !isPrivateAlbum() && !ownsActiveAlbum();
+  shareButton.textContent = isPrivateAlbum() ? "Share with friends" : "Manage access";
+  shareButton.disabled = false;
+  const readOnly = isSelectiveAlbum() && !album.canPost;
+  document.querySelector("#add-note-button").disabled = readOnly;
+  document.querySelector("#add-image-button").disabled = readOnly;
+  document.querySelector("#rename-album-button").disabled = isSelectiveAlbum() && !ownsActiveAlbum();
 }
 
 function selectAlbum(id) {
-  if (![...albums, ...privateAlbums].some((album) => album.id === id)) return;
+  if (![...albums, ...privateAlbums, ...selectiveAlbums].some((album) => album.id === id)) return;
   activeAlbumId = id;
   items = getActiveAlbum().items;
   saveActiveAlbumSelection();
@@ -660,7 +721,7 @@ function applyRemoteBoard(data) {
   applyingRemote = true;
   albums = remoteAlbums;
   members = data.members || [];
-  const activeAlbumStillExists = [...albums, ...privateAlbums].some((album) => album.id === activeAlbumId);
+  const activeAlbumStillExists = [...albums, ...privateAlbums, ...selectiveAlbums].some((album) => album.id === activeAlbumId);
   if (!activeAlbumStillExists) activeAlbumId = albums[0].id;
   items = getActiveAlbum().items;
   activeTheme = themes[data.theme] ? data.theme : "cream";
@@ -687,12 +748,12 @@ function applyPendingRemoteBoard() {
     ? normalizeAlbums(remoteBoard.albums)
     : [createAlbum("Little moments", "custom", remoteBoard.items, null, "album-main")];
   removeAlreadySharedPrivateAlbums(remoteAlbums);
-  if (isPrivateAlbum()) {
+  if (isPrivateAlbum() || isSelectiveAlbum()) {
     const currentAlbum = getActiveAlbum();
     if (currentAlbum) currentAlbum.items = items;
     albums = remoteAlbums;
     members = remoteBoard.members || [];
-    if (![...albums, ...privateAlbums].some((album) => album.id === activeAlbumId)) activeAlbumId = albums[0].id;
+    if (![...albums, ...privateAlbums, ...selectiveAlbums].some((album) => album.id === activeAlbumId)) activeAlbumId = albums[0].id;
     items = getActiveAlbum().items;
     activeTheme = themes[remoteBoard.theme] ? remoteBoard.theme : "cream";
     render();
@@ -866,6 +927,10 @@ noteDialog.addEventListener("click", (event) => {
 
 document.querySelector("#note-form").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (isSelectiveAlbum() && !getActiveAlbum().canPost) {
+    showToast("You can view this album but can't post to it.");
+    return;
+  }
   const text = document.querySelector("#note-text").value.trim();
   if (!text) return;
   if (items.length >= MAX_ITEMS_PER_ALBUM) {
@@ -898,6 +963,11 @@ function readImage(file) {
 document.querySelector("#image-input").addEventListener("change", async (event) => {
   const files = Array.from(event.target.files || []);
   if (!files.length) return;
+  if (isSelectiveAlbum() && !getActiveAlbum().canPost) {
+    showToast("You can view this album but can't post to it.");
+    event.target.value = "";
+    return;
+  }
   const targetAlbumId = activeAlbumId;
   const targetAlbum = findAlbum(targetAlbumId);
   if (!targetAlbum) {
@@ -970,10 +1040,308 @@ function updateAlbumPrivacyHint() {
     : "Anyone with your board invite link can view and edit shared albums.";
 }
 
+function updateFriendsButton() {
+  const button = document.querySelector("#friends-button");
+  button.textContent = currentAccount?.username
+    ? `@${currentAccount.username}`
+    : currentAccount ? "Set username" : "Sign in";
+  button.setAttribute("aria-label", currentAccount?.username
+    ? `Friends and account for ${currentAccount.username}`
+    : currentAccount ? "Finish setting up your username" : "Sign in to manage friends");
+}
+
+function configureAccountDialog(mode) {
+  accountMode = mode;
+  const signedInWithoutUsername = mode === "username";
+  const signingIn = mode === "sign-in";
+  document.querySelector("#account-title").textContent = signingIn
+    ? "Sign in"
+    : signedInWithoutUsername ? "Choose your username" : "Create an account";
+  document.querySelector("#account-intro").textContent = signingIn
+    ? "Use your own email and password on any device."
+    : signedInWithoutUsername
+      ? "Your account is ready. Choose a unique username so friends can find you."
+      : "Each friend signs in on their own device with their own email and password.";
+  document.querySelector("#account-email-field").hidden = signedInWithoutUsername;
+  document.querySelector("#account-password-field").hidden = signedInWithoutUsername;
+  document.querySelector("#account-username-field").hidden = signingIn;
+  document.querySelector("#account-email").required = !signedInWithoutUsername;
+  document.querySelector("#account-password").required = !signedInWithoutUsername;
+  document.querySelector("#account-password").autocomplete = signingIn ? "current-password" : "new-password";
+  document.querySelector("#account-username").required = !signingIn;
+  document.querySelector("#account-submit").textContent = signingIn
+    ? "Sign in"
+    : signedInWithoutUsername ? "Save username" : "Create account";
+  document.querySelector("#account-mode-toggle").hidden = signedInWithoutUsername;
+  document.querySelector("#account-mode-toggle").textContent = signingIn
+    ? "New here? Create an account"
+    : "Already have an account? Sign in";
+}
+
+function openAccountDialog(mode = "sign-in") {
+  configureAccountDialog(currentAccount && !currentAccount.username ? "username" : mode);
+  const error = document.querySelector("#account-error");
+  error.hidden = true;
+  error.textContent = "";
+  document.querySelector("#account-dialog").showModal();
+  document.querySelector(accountMode === "username" ? "#account-username" : "#account-email").focus();
+}
+
+async function submitAccountForm(event) {
+  event.preventDefault();
+  const submitButton = document.querySelector("#account-submit");
+  const errorMessage = document.querySelector("#account-error");
+  const email = document.querySelector("#account-email").value.trim();
+  const password = document.querySelector("#account-password").value;
+  const username = document.querySelector("#account-username").value.trim();
+  submitButton.disabled = true;
+  errorMessage.hidden = true;
+  try {
+    if (accountMode === "username" || (currentAccount && !currentAccount.username)) {
+      await window.friendSharing.setUsername(username);
+    } else if (accountMode === "sign-up") {
+      await window.friendSharing.signUp(email, password);
+      await window.friendSharing.setUsername(username);
+    } else {
+      await window.friendSharing.signIn(email, password);
+      if (!currentAccount?.username) {
+        configureAccountDialog("username");
+        document.querySelector("#account-username").focus();
+        return;
+      }
+    }
+    document.querySelector("#account-dialog").close();
+    showToast(`Signed in as @${currentAccount.username}.`);
+    if (pendingShareAlbumId) await openShareFriendsDialog(pendingShareAlbumId);
+  } catch (error) {
+    errorMessage.textContent = currentAccount && !currentAccount.username
+      ? `Your account is ready, but that username couldn't be saved: ${error.message}`
+      : error.message;
+    errorMessage.hidden = false;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+function showFriendListMessage(container, message) {
+  const note = document.createElement("p");
+  note.className = "friend-list-empty";
+  note.textContent = message;
+  container.append(note);
+}
+
+async function openFriendsDialog() {
+  if (!currentAccount?.username) {
+    openAccountDialog(currentAccount ? "username" : "sign-in");
+    showToast("Sign in and choose a username to manage friends.");
+    return;
+  }
+  const dialog = document.querySelector("#friends-dialog");
+  const list = document.querySelector("#friend-list");
+  const error = document.querySelector("#friends-error");
+  list.replaceChildren();
+  error.hidden = true;
+  try {
+    const friends = await window.friendSharing.getFriends();
+    if (!friends.length) showFriendListMessage(list, "Your list is empty. Add a friend's exact username above.");
+    for (const friend of friends) {
+      const row = document.createElement("div");
+      row.className = "friend-row";
+      const name = document.createElement("span");
+      name.textContent = `@${friend.username}`;
+      row.append(name);
+      list.append(row);
+    }
+    if (!dialog.open) dialog.showModal();
+  } catch (exception) {
+    error.textContent = exception.message;
+    error.hidden = false;
+    if (!dialog.open) dialog.showModal();
+  }
+}
+
+async function openShareFriendsDialog(albumId) {
+  pendingShareAlbumId = albumId;
+  if (!currentAccount?.username) {
+    openAccountDialog(currentAccount ? "username" : "sign-in");
+    showToast("Sign in and choose a username before sharing with selected friends.");
+    return;
+  }
+  const album = findAlbum(albumId);
+  if (!album) return;
+  const list = document.querySelector("#share-friend-list");
+  const error = document.querySelector("#share-friends-error");
+  list.replaceChildren();
+  error.hidden = true;
+  try {
+    const friends = await window.friendSharing.getFriends();
+    if (!friends.length) {
+      showFriendListMessage(list, "Add friends to your list before sharing an album.");
+      document.querySelector("#confirm-share-friends").disabled = !isSelectiveAlbum(albumId);
+    } else {
+      document.querySelector("#confirm-share-friends").disabled = false;
+      for (const friend of friends) {
+        const label = document.createElement("label");
+        label.className = "friend-select-option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = friend.uid;
+        checkbox.checked = album.readers?.[friend.uid] === true;
+        const name = document.createElement("span");
+        name.textContent = `@${friend.username}`;
+        label.append(checkbox, name);
+        list.append(label);
+      }
+    }
+    document.querySelector("#share-friends-title").textContent = `Share “${album.name}”`;
+    const updateShareActionLabel = () => {
+      const noFriendsSelected = list.querySelectorAll("input:checked").length === 0;
+      document.querySelector("#confirm-share-friends").textContent = isSelectiveAlbum(albumId)
+        ? noFriendsSelected ? "Stop sharing" : "Save access"
+        : "Share album";
+    };
+    list.onchange = updateShareActionLabel;
+    updateShareActionLabel();
+    document.querySelector("#share-friends-dialog").showModal();
+  } catch (exception) {
+    error.textContent = exception.message;
+    error.hidden = false;
+    document.querySelector("#share-friends-dialog").showModal();
+  }
+}
+
+async function saveFriendAlbumAccess() {
+  const album = findAlbum(pendingShareAlbumId);
+  if (!album) return;
+  const selectedFriends = [...document.querySelectorAll("#share-friend-list input:checked")]
+    .map((checkbox) => checkbox.value);
+  const error = document.querySelector("#share-friends-error");
+  const button = document.querySelector("#confirm-share-friends");
+  if (!selectedFriends.length) {
+    if (!isSelectiveAlbum(album.id)) {
+      error.textContent = "Choose at least one friend to share this album.";
+      error.hidden = false;
+      return;
+    }
+    if (!window.confirm(`Stop sharing “${album.name}”? It will return to your private albums on this device.`)) return;
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const privateCopy = {
+        id: album.id,
+        name: album.name,
+        kind: album.kind,
+        monthKey: album.monthKey,
+        items: album.items
+      };
+      const nextPrivateAlbums = [...privateAlbums.filter((entry) => entry.id !== album.id), privateCopy];
+      await persistPrivateAlbums(nextPrivateAlbums);
+      privateAlbums = nextPrivateAlbums;
+      await window.friendSharing.deleteAlbum(boardId, album.id);
+      selectiveAlbums = selectiveAlbums.filter((entry) => entry.id !== album.id);
+      activeAlbumId = album.id;
+      items = privateCopy.items;
+      saveActiveAlbumSelection();
+      document.querySelector("#share-friends-dialog").close();
+      pendingShareAlbumId = null;
+      render();
+      setCurrentSavedStatus();
+      showToast("Sharing stopped. The album is private on this device again.");
+    } catch (exception) {
+      error.textContent = exception.message;
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
+  button.disabled = true;
+  error.hidden = true;
+  try {
+    const sharedAlbum = await window.friendSharing.shareAlbum(boardId, album, selectedFriends);
+    const activeSharedAlbum = { ...sharedAlbum, boardId, isSelectiveShare: true, canPost: true };
+    selectiveAlbums = [...selectiveAlbums.filter((entry) => entry.id !== sharedAlbum.id), activeSharedAlbum];
+    if (isPrivateAlbum(sharedAlbum.id)) {
+      const nextPrivateAlbums = privateAlbums.filter((entry) => entry.id !== sharedAlbum.id);
+      try {
+        await persistPrivateAlbums(nextPrivateAlbums);
+        privateAlbums = nextPrivateAlbums;
+      } catch (exception) {
+        console.warn("The friend album is shared, but its local private copy could not be removed.", exception);
+        showToast("Album shared, but a private copy remains on this device.");
+      }
+    }
+    activeAlbumId = activeSharedAlbum.id;
+    items = activeSharedAlbum.items;
+    saveActiveAlbumSelection();
+    saveSharedBoardLocally();
+    document.querySelector("#share-friends-dialog").close();
+    pendingShareAlbumId = null;
+    render();
+    setCurrentSavedStatus();
+    showToast(`Shared with ${selectedFriends.length} selected friend${selectedFriends.length === 1 ? "" : "s"}.`);
+  } catch (exception) {
+    error.textContent = exception.message;
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.querySelector("#share-album-button").addEventListener("click", () => openShareFriendsDialog(activeAlbumId));
+document.querySelector("#friends-button").addEventListener("click", openFriendsDialog);
+document.querySelector("#account-form").addEventListener("submit", submitAccountForm);
+document.querySelector("#account-mode-toggle").addEventListener("click", () => {
+  configureAccountDialog(accountMode === "sign-in" ? "sign-up" : "sign-in");
+});
+function closeAccountDialog() {
+  pendingShareAlbumId = null;
+  document.querySelector("#account-dialog").close();
+}
+document.querySelector("#close-account-dialog").addEventListener("click", closeAccountDialog);
+document.querySelector("#cancel-account-dialog").addEventListener("click", closeAccountDialog);
+function closeFriendsDialog() {
+  document.querySelector("#friends-dialog").close();
+  if (pendingShareAlbumId) openShareFriendsDialog(pendingShareAlbumId);
+}
+document.querySelector("#close-friends-dialog").addEventListener("click", closeFriendsDialog);
+document.querySelector("#done-friends-dialog").addEventListener("click", closeFriendsDialog);
+document.querySelector("#friend-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.querySelector("#friend-username");
+  const error = document.querySelector("#friends-error");
+  try {
+    await window.friendSharing.addFriend(input.value);
+    input.value = "";
+    await openFriendsDialog();
+    showToast("Friend added to your list.");
+  } catch (exception) {
+    error.textContent = exception.message;
+    error.hidden = false;
+  }
+});
+document.querySelector("#account-sign-out").addEventListener("click", () => {
+  window.friendSharing.signOut();
+  document.querySelector("#friends-dialog").close();
+  showToast("You have signed out.");
+});
+document.querySelector("#close-share-friends-dialog").addEventListener("click", () => {
+  pendingShareAlbumId = null;
+  document.querySelector("#share-friends-dialog").close();
+});
+document.querySelector("#cancel-share-friends").addEventListener("click", () => {
+  pendingShareAlbumId = null;
+  document.querySelector("#share-friends-dialog").close();
+});
+document.querySelector("#confirm-share-friends").addEventListener("click", saveFriendAlbumAccess);
+document.querySelector("#manage-friends-from-share").addEventListener("click", async () => {
+  document.querySelector("#share-friends-dialog").close();
+  await openFriendsDialog();
+});
+
 document.querySelector("#new-album-button").addEventListener("click", () => openAlbumDialog("new"));
 document.querySelector("#rename-album-button").addEventListener("click", () => openAlbumDialog("rename"));
 document.querySelector("#album-visibility").addEventListener("change", updateAlbumPrivacyHint);
-document.querySelector("#share-album-button").addEventListener("click", shareActivePrivateAlbum);
 document.querySelector("#close-album-dialog").addEventListener("click", () => albumDialog.close());
 document.querySelector("#cancel-album-dialog").addEventListener("click", () => albumDialog.close());
 albumDialog.addEventListener("click", (event) => {
@@ -985,7 +1353,7 @@ document.querySelector("#album-form").addEventListener("submit", async (event) =
   const name = document.querySelector("#album-name").value.trim();
   if (!name) return;
   if (albumDialogMode === "new") {
-    if (albums.length + privateAlbums.length >= MAX_ALBUMS) {
+    if (getAlbumCount() >= MAX_ALBUMS) {
       showToast("This device and board have reached the album limit.");
       return;
     }
@@ -1017,53 +1385,33 @@ document.querySelector("#album-form").addEventListener("submit", async (event) =
     activeAlbumId = album.id;
     items = album.items;
   } else {
-    getActiveAlbum().name = name;
+    const activeAlbum = getActiveAlbum();
+    const previousName = activeAlbum.name;
+    activeAlbum.name = name;
+    if (isSelectiveAlbum()) {
+      try {
+        const selectedFriends = Object.keys(activeAlbum.readers || {})
+          .filter((uid) => uid !== currentAccount.uid);
+        const updatedAlbum = await window.friendSharing.shareAlbum(boardId, activeAlbum, selectedFriends);
+        selectiveAlbums = [...selectiveAlbums.filter((entry) => entry.id !== updatedAlbum.id), {
+          ...updatedAlbum, boardId, isSelectiveShare: true, canPost: true
+        }];
+      } catch (error) {
+        activeAlbum.name = previousName;
+        showToast("Couldn't update the shared album name.");
+        console.error("Couldn't rename a friend-only album.", error);
+        return;
+      }
+    }
   }
-  saveItems();
+  if (albumDialogMode === "new" || !isSelectiveAlbum()) saveItems();
   render();
   albumDialog.close();
   showToast(albumDialogMode === "new" ? "Your new album is ready." : "Album name updated.");
 });
 
-async function shareActivePrivateAlbum() {
-  const album = privateAlbums.find((entry) => entry.id === activeAlbumId);
-  if (!album) return;
-  if (!remoteReady) {
-    showToast("Connect to the shared board before sharing this album.");
-    return;
-  }
-  if (!window.confirm(`Share “${album.name}” with everyone who has this board link? They can view and edit it.`)) return;
-
-  albums.push(album);
-  if (!await writeRemoteBoard()) {
-    albums = albums.filter((entry) => entry.id !== album.id);
-    render();
-    setCurrentSavedStatus();
-    return;
-  }
-
-  const nextPrivateAlbums = privateAlbums.filter((entry) => entry.id !== album.id);
-  let privateCopyRemoved = true;
-  try {
-    await persistPrivateAlbums(nextPrivateAlbums);
-  } catch (error) {
-    console.error("The album is shared, but its private device copy could not be removed.", error);
-    privateCopyRemoved = false;
-  }
-  privateAlbums = nextPrivateAlbums;
-  activeAlbumId = album.id;
-  items = album.items;
-  saveActiveAlbumSelection();
-  saveSharedBoardLocally();
-  render();
-  setCurrentSavedStatus();
-  showToast(privateCopyRemoved
-    ? "Album shared. Use Invite to share the board link with your friends."
-    : "Album shared, but a private copy remains on this device.");
-}
-
 document.querySelector("#new-month-button").addEventListener("click", () => {
-  if (albums.length + privateAlbums.length >= MAX_ALBUMS) {
+  if (getAlbumCount() >= MAX_ALBUMS) {
     showToast("This device and board have reached the album limit.");
     return;
   }
@@ -1114,6 +1462,10 @@ commentDialog.addEventListener("click", (event) => {
 });
 document.querySelector("#comment-form").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (isSelectiveAlbum() && !getActiveAlbum().canPost) {
+    showToast("You can view this album but can't post to it.");
+    return;
+  }
   const image = items.find((item) => item.id === commentingImageId && item.type === "image");
   const text = document.querySelector("#comment-text").value.trim();
   if (!image || !text) return;
@@ -1151,6 +1503,39 @@ document.querySelectorAll(".swatch").forEach((swatch) => {
   });
 });
 
+function updateSelectiveAlbums(nextAlbums) {
+  const activeWasSelective = isSelectiveAlbum();
+  selectiveAlbums = nextAlbums.filter((album) => album && album.boardId === boardId);
+  const updatedActiveAlbum = selectiveAlbums.find((album) => album.id === activeAlbumId);
+  if (updatedActiveAlbum) {
+    items = updatedActiveAlbum.items;
+    render();
+    setCurrentSavedStatus();
+  } else if (activeWasSelective || !findAlbum(activeAlbumId)) {
+    activeAlbumId = albums[0]?.id || privateAlbums[0]?.id || selectiveAlbums[0]?.id;
+    items = getActiveAlbum().items;
+    render();
+    setCurrentSavedStatus();
+  } else {
+    renderAlbums();
+  }
+}
+
+function updateAccount(user) {
+  const previousUid = currentAccount?.uid;
+  const hadSelectiveAlbum = isSelectiveAlbum();
+  currentAccount = user;
+  if (previousUid !== user?.uid) {
+    selectiveAlbums = [];
+    if (hadSelectiveAlbum) {
+      activeAlbumId = albums[0]?.id || privateAlbums[0]?.id;
+      items = getActiveAlbum().items;
+      render();
+    }
+  }
+  updateFriendsButton();
+}
+
 async function initializeApp() {
   try {
     privateAlbums = await loadPrivateAlbums();
@@ -1161,11 +1546,23 @@ async function initializeApp() {
   }
   document.querySelector('#album-visibility option[value="private"]').disabled = !privateStorageAvailable;
   updateAlbumPrivacyHint();
-  if (!findAlbum(activeAlbumId)) activeAlbumId = albums[0].id;
+  if (!currentAccount?.username && !findAlbum(activeAlbumId)) activeAlbumId = albums[0].id;
   items = getActiveAlbum().items;
   applyTheme(activeTheme);
   updateProfileButton();
+  updateFriendsButton();
   render();
+  window.friendSharing.start(boardId, {
+    onAlbumsChanged: updateSelectiveAlbums,
+    onUserChanged: updateAccount,
+    onError: (error) => {
+      console.error("Friend-only album sync failed.", error);
+      setSavedStatus("Friend album sync interrupted", true);
+    }
+  }).catch((error) => {
+    console.error("Couldn't start friend-only album sync.", error);
+    setSavedStatus("Friend album sync unavailable", true);
+  });
   connectSharedBoard();
 }
 

@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Little Things">
-    <link rel="stylesheet" href="styles.css?v=albums-pwa-5">
+    <link rel="stylesheet" href="styles.css?v=albums-pwa-6">
   </head>
   <body>
     <div class="app-shell">
@@ -58,7 +58,8 @@
             <div class="album-actions">
               <button class="button button-light" id="new-month-button" type="button">＋ This month</button>
               <button class="button button-light" id="new-album-button" type="button">＋ New album</button>
-              <button class="button button-light" id="share-album-button" type="button" hidden>Share album</button>
+              <button class="button button-light" id="friends-button" type="button">Sign in</button>
+              <button class="button button-light" id="share-album-button" type="button" hidden>Share with friends</button>
               <button class="rename-album-button" id="rename-album-button" type="button" aria-label="Rename current album" title="Rename current album">✎</button>
             </div>
           </div>
@@ -125,6 +126,68 @@
       </form>
     </dialog>
 
+    <dialog class="note-dialog" id="account-dialog" aria-labelledby="account-title">
+      <form id="account-form">
+        <button class="dialog-close" type="button" id="close-account-dialog" aria-label="Close">×</button>
+        <span class="dialog-kicker">YOUR OWN LITTLE ACCOUNT</span>
+        <h2 id="account-title">Create an account</h2>
+        <p class="dialog-hint" id="account-intro">Each friend signs in on their own device with their own email and password.</p>
+        <div id="account-email-field">
+          <label for="account-email">Email</label>
+          <input class="dialog-input" id="account-email" type="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <div id="account-password-field">
+          <label for="account-password">Password</label>
+          <input class="dialog-input" id="account-password" type="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <div id="account-username-field">
+          <label for="account-username">Unique username</label>
+          <input class="dialog-input" id="account-username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required>
+          <p class="dialog-hint">Use 3–20 letters, numbers, or underscores. Friends will use this to add you.</p>
+        </div>
+        <p class="form-message" id="account-error" role="status" aria-live="polite" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-light" type="button" id="cancel-account-dialog">Cancel</button>
+          <button class="button button-dark" type="submit" id="account-submit">Create account</button>
+        </div>
+        <button class="dialog-link" type="button" id="account-mode-toggle">Already have an account? Sign in</button>
+      </form>
+    </dialog>
+
+    <dialog class="note-dialog" id="friends-dialog" aria-labelledby="friends-dialog-title">
+      <button class="dialog-close" type="button" id="close-friends-dialog" aria-label="Close">×</button>
+      <span class="dialog-kicker">A LITTLE LIST OF YOUR PEOPLE</span>
+      <h2 id="friends-dialog-title">Friends</h2>
+      <p class="dialog-hint">Friends need their own account first. Add them by their exact username.</p>
+      <form id="friend-form">
+        <label for="friend-username">Friend's username</label>
+        <div class="friend-form-row">
+          <input class="dialog-input" id="friend-username" autocomplete="off" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required>
+          <button class="button button-dark" type="submit">Add</button>
+        </div>
+      </form>
+      <p class="form-message" id="friends-error" role="status" aria-live="polite" hidden></p>
+      <div class="friend-list" id="friend-list"></div>
+      <div class="dialog-actions">
+        <button class="button button-light" type="button" id="account-sign-out">Sign out</button>
+        <button class="button button-dark" type="button" id="done-friends-dialog">Done</button>
+      </div>
+    </dialog>
+
+    <dialog class="note-dialog" id="share-friends-dialog" aria-labelledby="share-friends-title">
+      <button class="dialog-close" type="button" id="close-share-friends-dialog" aria-label="Close">×</button>
+      <span class="dialog-kicker">SHARE WITH THE PEOPLE YOU CHOOSE</span>
+      <h2 id="share-friends-title">Choose friends</h2>
+      <p class="dialog-hint">Only the selected accounts can view and post in this album. The board invite link alone won't reveal it.</p>
+      <div class="friend-select-list" id="share-friend-list"></div>
+      <p class="form-message" id="share-friends-error" role="status" aria-live="polite" hidden></p>
+      <button class="dialog-link" type="button" id="manage-friends-from-share">Add or manage friends</button>
+      <div class="dialog-actions">
+        <button class="button button-light" type="button" id="cancel-share-friends">Cancel</button>
+        <button class="button button-dark" type="button" id="confirm-share-friends">Share album</button>
+      </div>
+    </dialog>
+
     <dialog class="note-dialog" id="profile-dialog" aria-labelledby="profile-dialog-title">
       <form method="dialog" id="profile-form">
         <button class="dialog-close" type="button" id="close-profile-dialog" aria-label="Close">×</button>
@@ -164,7 +227,8 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js?v=albums-pwa-5"></script>
+    <script src="friend-sharing.js?v=friends-v2"></script>
+    <script src="app.js?v=albums-pwa-6"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js")
