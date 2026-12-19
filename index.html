@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f7f5ef">
     <title>little things — moodboard</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=move-handle-1">
+    <link rel="stylesheet" href="styles.css?v=live-sync-1">
   </head>
   <body>
     <div class="app-shell">
@@ -16,8 +16,8 @@
           <span>little things</span>
         </a>
         <div class="topbar-right">
-          <span class="saved-status"><span class="status-dot"></span> Saved on this device</span>
-          <button class="avatar-stack" id="invite-button" type="button" aria-label="Invite friends">
+          <span class="saved-status" role="status" aria-live="polite"><span class="status-dot"></span> Connecting to shared board</span>
+          <button class="avatar-stack" id="invite-button" type="button" aria-label="Share board invite link" disabled>
             <span class="avatar avatar-lilac">J</span>
             <span class="avatar avatar-peach">M</span>
             <span class="avatar avatar-green">A</span>
@@ -79,6 +79,6 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js?v=touch-reorder-1"></script>
+    <script src="app.js?v=live-sync-1"></script>
   </body>
 </html>
