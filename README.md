@@ -1,13 +1,20 @@
 # little things
 
-A playful, responsive moodboard for collecting photos and notes.
+A playful, responsive space for collecting photos, comments, notes, and memories together.
 
-## Run locally
+## Use the app
 
-Open `index.html` in a modern browser, or serve this folder with any static web server.
+Open the public site over HTTPS or open `index.html` in a modern browser. Create a monthly album or a named custom album, choose multiple photos (up to 2 MB each), add comments to photos, and rearrange cards with the touch-friendly handle or arrow keys. Display names are saved on each device and appear on contributions; they are labels, not authenticated accounts.
 
-Add notes, upload images (up to 2 MB each), drag a card's handle to rearrange it (or focus the handle and use the arrow keys), and choose from eight board themes. A shared board link lets anyone with the link see and edit the same live board. Firebase Realtime Database stores the shared board; local storage keeps a device-side copy. Typography uses local system fonts, so the app has an editorial feel without loading external fonts.
+The shared board uses Firebase Realtime Database. Anyone with its invite link can view and edit it, so only share links with people you trust. Changes sync when connected; the service worker caches the app shell for quicker loading, but collaborative updates still need an internet connection.
 
-## Collaboration
+## Add it to a phone
 
-The live board uses Firebase Realtime Database and does not require an account. Share the board's invite link with friends so they can open and edit the same board. Anyone with that link can view and change its contents, so only share it with people you trust.
+- **iPhone:** Open the site in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** Open it in Chrome, tap **⋮**, then **Install app** or **Add to Home screen**.
+
+## Storage
+
+Photos are currently stored in the shared Realtime Database as image data, not in a separate photo-storage bucket. The app allows up to 2 MB per selected photo and 200 photos or notes per album, but image data takes more space when encoded. Firebase's current no-cost Realtime Database tier includes 1 GB stored and 10 GB downloaded per month; usage above included quotas is metered on Blaze. A single database read is also limited to 256 MB. Because this app reads the whole board at once, around 90 full-size photos could approach that read limit even before the 1 GB storage quota. Actual capacity depends on photo sizes and other board content. There is no unlimited storage tier. See [Firebase pricing](https://firebase.google.com/pricing) and [Realtime Database limits](https://firebase.google.com/docs/database/usage/limits), and check the rate for the database's region before enabling billing.
+
+For a much larger photo library, move image files to Cloud Storage and keep only their URLs in the database. Cloud Storage is also metered and requires a billing-enabled Firebase project; don't enable it without reviewing the project's costs and access rules.

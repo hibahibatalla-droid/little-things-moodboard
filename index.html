@@ -6,7 +6,11 @@
     <meta name="theme-color" content="#f7f5ef">
     <title>little things — moodboard</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=live-sync-1">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Little Things">
+    <link rel="stylesheet" href="styles.css?v=albums-pwa-1">
   </head>
   <body>
     <div class="app-shell">
@@ -17,11 +21,16 @@
         </a>
         <div class="topbar-right">
           <span class="saved-status" role="status" aria-live="polite"><span class="status-dot"></span> Connecting to shared board</span>
-          <button class="avatar-stack" id="invite-button" type="button" aria-label="Share board invite link" disabled>
-            <span class="avatar avatar-lilac">J</span>
-            <span class="avatar avatar-peach">M</span>
-            <span class="avatar avatar-green">A</span>
-            <span class="avatar avatar-add">+</span>
+          <div class="member-stack" id="member-stack" aria-label="People who have added to this board"></div>
+          <button class="profile-button" id="profile-button" type="button" aria-label="Choose your display name">
+            <span class="profile-initial" id="profile-initial">?</span>
+            <span class="profile-label" id="profile-label">Add your name</span>
+          </button>
+          <button class="button button-light home-button" id="install-help-button" type="button" aria-label="How to add this app to your home screen" aria-haspopup="dialog">
+            <span aria-hidden="true">▢</span><span class="home-label">Home screen</span>
+          </button>
+          <button class="button button-light invite-button" id="invite-button" type="button" aria-label="Share board invite link" disabled>
+            <span aria-hidden="true">↗</span><span class="invite-label">Invite</span>
           </button>
         </div>
       </header>
@@ -29,19 +38,34 @@
       <main>
         <section class="board-heading" aria-labelledby="board-title">
           <div class="heading-copy">
-            <div class="eyebrow"><span>✦</span> OUR LITTLE CORNER OF THE INTERNET</div>
-            <h1 id="board-title">Things that feel like <em>summer</em></h1>
-            <p class="board-description">A tiny collection of places, colors & little daydreams.</p>
+            <div class="eyebrow"><span>✦</span> A LITTLE PLACE FOR EVERYTHING</div>
+            <h1 id="board-title">Keep the moments <em>close</em></h1>
+            <p class="board-description">Photos, notes and memories — together, wherever life takes you.</p>
           </div>
           <div class="heading-actions">
             <button class="button button-light" id="add-note-button" type="button"><span aria-hidden="true">＋</span> Add a note</button>
             <button class="button button-dark" id="add-image-button" type="button"><span aria-hidden="true">↗</span> Add a photo</button>
-            <input id="image-input" type="file" accept="image/*" hidden>
+            <input id="image-input" type="file" accept="image/*" multiple hidden>
           </div>
         </section>
 
+        <section class="albums-panel" aria-labelledby="album-heading">
+          <div class="albums-header">
+            <div>
+              <span class="album-kicker">YOUR LITTLE COLLECTIONS</span>
+              <h2 id="album-heading">Little moments</h2>
+            </div>
+            <div class="album-actions">
+              <button class="button button-light" id="new-month-button" type="button">＋ This month</button>
+              <button class="button button-light" id="new-album-button" type="button">＋ New album</button>
+              <button class="rename-album-button" id="rename-album-button" type="button" aria-label="Rename current album" title="Rename current album">✎</button>
+            </div>
+          </div>
+          <nav class="album-tabs" id="album-tabs" aria-label="Your albums"></nav>
+        </section>
+
         <section class="board-tools" aria-label="Board appearance">
-          <div class="board-meta"><span class="meta-sparkle">✳</span><span id="item-count">6 little things</span><span class="meta-divider">·</span><span>made together</span></div>
+          <div class="board-meta"><span class="meta-sparkle">✳</span><span id="item-count">6 little things</span><span class="meta-divider">·</span><span>shared memories</span></div>
           <div class="palette" aria-label="Choose a board theme">
             <span class="palette-label">MAKE IT YOURS</span>
             <button class="swatch swatch-cream active" data-theme="cream" type="button" aria-label="Cream theme" aria-pressed="true"></button>
@@ -55,7 +79,7 @@
           </div>
         </section>
 
-        <section class="moodboard" id="moodboard" aria-label="Summer moodboard"></section>
+        <section class="moodboard" id="moodboard" aria-label="Shared album"></section>
 
         <footer class="page-footer">
           <span>Made with a little bit of everything <span aria-hidden="true">♡</span></span>
@@ -78,7 +102,65 @@
       </form>
     </dialog>
 
+    <dialog class="note-dialog" id="album-dialog" aria-labelledby="album-dialog-title">
+      <form method="dialog" id="album-form">
+        <button class="dialog-close" type="button" id="close-album-dialog" aria-label="Close">×</button>
+        <span class="dialog-kicker">MAKE ROOM FOR A NEW MEMORY</span>
+        <h2 id="album-dialog-title">Create an album</h2>
+        <label for="album-name">Album name</label>
+        <input class="dialog-input" id="album-name" maxlength="50" placeholder="A name you'll remember..." required>
+        <div class="dialog-actions">
+          <button class="button button-light" type="button" id="cancel-album-dialog">Cancel</button>
+          <button class="button button-dark" type="submit">Save album <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="note-dialog" id="profile-dialog" aria-labelledby="profile-dialog-title">
+      <form method="dialog" id="profile-form">
+        <button class="dialog-close" type="button" id="close-profile-dialog" aria-label="Close">×</button>
+        <span class="dialog-kicker">A NAME YOUR FRIENDS WILL SEE</span>
+        <h2 id="profile-dialog-title">What should we call you?</h2>
+        <label for="profile-name">Display name</label>
+        <input class="dialog-input" id="profile-name" maxlength="32" placeholder="Your name or nickname" required>
+        <p class="dialog-hint">This is a friendly label, not a sign-in or verified account.</p>
+        <div class="dialog-actions">
+          <button class="button button-dark" type="submit">Save name <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="note-dialog" id="comment-dialog" aria-labelledby="comment-dialog-title">
+      <form method="dialog" id="comment-form">
+        <button class="dialog-close" type="button" id="close-comment-dialog" aria-label="Close">×</button>
+        <span class="dialog-kicker">A LITTLE NOTE FOR THIS PHOTO</span>
+        <h2 id="comment-dialog-title">Add a comment</h2>
+        <label for="comment-text">What does this photo remind you of?</label>
+        <textarea id="comment-text" maxlength="300" placeholder="A place, a story, a tiny detail..." required></textarea>
+        <div class="dialog-actions">
+          <button class="button button-dark" type="submit">Post comment <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="note-dialog install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
+      <button class="dialog-close" type="button" id="close-install-dialog" aria-label="Close">×</button>
+      <span class="dialog-kicker">YOUR LITTLE PLACE, ONE TAP AWAY</span>
+      <h2 id="install-dialog-title">Add to your home screen</h2>
+      <div class="install-instructions">
+        <p><strong>iPhone:</strong> Open this page in Safari, tap <em>Share</em>, then <em>Add to Home Screen</em>.</p>
+        <p><strong>Android:</strong> Open it in Chrome, tap <em>⋮</em>, then <em>Install app</em> or <em>Add to Home screen</em>.</p>
+      </div>
+      <p class="dialog-hint">Open your shared album link first. The home-screen icon will bring you back to this app.</p>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js?v=live-sync-1"></script>
+    <script src="app.js?v=albums-pwa-1"></script>
+    <script>
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js")
+          .catch((error) => console.warn("The home-screen app could not be prepared.", error)));
+      }
+    </script>
   </body>
 </html>
