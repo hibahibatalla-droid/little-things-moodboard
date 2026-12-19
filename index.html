@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Little Things">
-    <link rel="stylesheet" href="styles.css?v=albums-pwa-3">
+    <link rel="stylesheet" href="styles.css?v=albums-pwa-4">
   </head>
   <body>
     <div class="app-shell">
@@ -58,6 +58,7 @@
             <div class="album-actions">
               <button class="button button-light" id="new-month-button" type="button">＋ This month</button>
               <button class="button button-light" id="new-album-button" type="button">＋ New album</button>
+              <button class="button button-light" id="share-album-button" type="button" hidden>Share album</button>
               <button class="rename-album-button" id="rename-album-button" type="button" aria-label="Rename current album" title="Rename current album">✎</button>
             </div>
           </div>
@@ -109,6 +110,14 @@
         <h2 id="album-dialog-title">Create an album</h2>
         <label for="album-name">Album name</label>
         <input class="dialog-input" id="album-name" maxlength="50" placeholder="A name you'll remember..." required>
+        <div id="album-visibility-field">
+          <label for="album-visibility">Who can see it?</label>
+          <select class="dialog-input" id="album-visibility">
+            <option value="shared">Shared with this board</option>
+            <option value="private" disabled>Private to this device</option>
+          </select>
+          <p class="dialog-hint" id="album-privacy-hint">Anyone with your board invite link can view and edit shared albums.</p>
+        </div>
         <div class="dialog-actions">
           <button class="button button-light" type="button" id="cancel-album-dialog">Cancel</button>
           <button class="button button-dark" type="submit">Save album <span aria-hidden="true">↗</span></button>
@@ -155,7 +164,7 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js?v=albums-pwa-3"></script>
+    <script src="app.js?v=albums-pwa-4"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js")
