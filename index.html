@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./assets/app-icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Little Things">
-    <link rel="stylesheet" href="styles.css?v=albums-pwa-6">
+    <link rel="stylesheet" href="styles.css?v=boards-v1">
   </head>
   <body>
     <div class="app-shell">
@@ -28,6 +28,9 @@
           </button>
           <button class="button button-light home-button" id="install-help-button" type="button" aria-label="How to add this app to your home screen" aria-haspopup="dialog">
             <span aria-hidden="true">▢</span><span class="home-label">Home screen</span>
+          </button>
+          <button class="button button-light boards-button" id="boards-button" type="button" aria-label="View or create boards" aria-haspopup="dialog">
+            <span aria-hidden="true">▤</span><span class="boards-label">My boards</span>
           </button>
           <button class="button button-light invite-button" id="invite-button" type="button" aria-label="Share board invite link" disabled>
             <span aria-hidden="true">↗</span><span class="invite-label">Invite</span>
@@ -226,9 +229,28 @@
       <p class="dialog-hint">Open your shared album link first. The home-screen icon will bring you back to this app.</p>
     </dialog>
 
+    <dialog class="note-dialog" id="boards-dialog" aria-labelledby="boards-dialog-title">
+      <button class="dialog-close" type="button" id="close-boards-dialog" aria-label="Close">×</button>
+      <span class="dialog-kicker">SEPARATE SPACES FOR YOUR LITTLE THINGS</span>
+      <h2 id="boards-dialog-title">My boards</h2>
+      <p class="dialog-hint">Each board has a separate invite link. Anyone with that link can view and edit its shared content; boards are not private to an account. This list is saved only in this browser.</p>
+      <div class="board-list" id="board-list" aria-label="Saved boards"></div>
+      <form id="create-board-form">
+        <label for="new-board-name">Create a new board</label>
+        <div class="friend-form-row">
+          <input class="dialog-input" id="new-board-name" maxlength="40" placeholder="A name for this board" required>
+          <button class="button button-dark" type="submit">Create</button>
+        </div>
+        <p class="dialog-hint">Creating it opens the new board. Use <strong>My boards</strong> to switch back later.</p>
+      </form>
+      <div class="dialog-actions">
+        <button class="button button-light" type="button" id="done-boards-dialog">Done</button>
+      </div>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="friend-sharing.js?v=friends-v2"></script>
-    <script src="app.js?v=albums-pwa-6"></script>
+    <script src="app.js?v=boards-v1"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js")
