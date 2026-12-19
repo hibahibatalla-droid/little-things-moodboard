@@ -1,4 +1,4 @@
-const CACHE_NAME = "little-things-shell-v2";
+const CACHE_NAME = "little-things-shell-v3";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,9 @@ const APP_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME)
+    .then((cache) => cache.addAll(APP_ASSETS.map((asset) => new Request(new URL(asset, self.registration.scope), { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
