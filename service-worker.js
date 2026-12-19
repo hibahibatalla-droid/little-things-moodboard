@@ -1,8 +1,9 @@
-const CACHE_NAME = "little-things-shell-v5";
+const CACHE_NAME = "little-things-shell-v6";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./friend-sharing.js",
   "./app.js",
   "./manifest.webmanifest",
   "./favicon.svg",
