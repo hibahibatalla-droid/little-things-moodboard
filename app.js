@@ -1,6 +1,8 @@
 const STORAGE_KEY = "little-things-moodboard-v1";
 const FIREBASE_DATABASE_URL = "https://little-things-aaa98-default-rtdb.europe-west1.firebasedatabase.app";
 const BOARD_ID_PATTERN = /^[A-Za-z0-9_-]{20,}$/;
+const BOARD_LIST_STORAGE_KEY = `${STORAGE_KEY}-board-list`;
+const MAX_SAVED_BOARDS = 50;
 const MAX_ALBUMS = 500;
 const MAX_ITEMS_PER_ALBUM = 200;
 const MAX_COMMENTS_PER_PHOTO = 40;
@@ -32,11 +34,43 @@ function createAlbum(name, kind, items = [], monthKey = null, id = crypto.random
   return { id, name, kind, monthKey, items };
 }
 
+function loadSavedBoards() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BOARD_LIST_STORAGE_KEY));
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((entry) => entry && BOARD_ID_PATTERN.test(entry.id || "")
+      && typeof entry.name === "string" && entry.name.trim().length > 0 && entry.name.length <= 40
+      && Number.isFinite(entry.updatedAt));
+  } catch (error) {
+    console.warn("Couldn't load the saved board list.", error);
+    return [];
+  }
+}
+
+function rememberBoard(id, name = "") {
+  if (!BOARD_ID_PATTERN.test(id || "")) return "";
+  const savedBoards = loadSavedBoards();
+  const existing = savedBoards.find((entry) => entry.id === id);
+  const cleanName = typeof name === "string" ? name.trim().slice(0, 40) : "";
+  const boardName = cleanName || existing?.name || `Board ${id.slice(-4)}`;
+  const nextBoards = [
+    { id, name: boardName, updatedAt: Date.now() },
+    ...savedBoards.filter((entry) => entry.id !== id)
+  ].slice(0, MAX_SAVED_BOARDS);
+  try {
+    localStorage.setItem(BOARD_LIST_STORAGE_KEY, JSON.stringify(nextBoards));
+  } catch (error) {
+    console.warn("Couldn't save the board list on this device.", error);
+  }
+  return boardName;
+}
+
 function createBoardIdentity() {
   const hashParams = new URLSearchParams(window.location.hash.slice(1));
   if (hashParams.has("board")) {
     const linkedBoardId = hashParams.get("board");
     if (BOARD_ID_PATTERN.test(linkedBoardId || "")) {
+      rememberBoard(linkedBoardId);
       try {
         localStorage.setItem(`${STORAGE_KEY}-board-id`, linkedBoardId);
       } catch (error) {
@@ -55,6 +89,7 @@ function createBoardIdentity() {
 
   const hasSavedBoardId = BOARD_ID_PATTERN.test(savedBoardId || "");
   const boardId = hasSavedBoardId ? savedBoardId : crypto.randomUUID().replace(/-/g, "");
+  rememberBoard(boardId);
   if (!hasSavedBoardId) {
     try {
       localStorage.setItem(`${STORAGE_KEY}-board-id`, boardId);
@@ -74,6 +109,7 @@ function createBoardIdentity() {
 
 const boardIdentity = createBoardIdentity();
 const boardId = boardIdentity.id;
+let boardName = loadSavedBoards().find((entry) => entry.id === boardId)?.name || `Board ${boardId.slice(-4)}`;
 const itemsStorageKey = `${STORAGE_KEY}:${boardId}:items`;
 const boardStorageKey = `${STORAGE_KEY}:${boardId}:board`;
 const themeStorageKey = `${STORAGE_KEY}:${boardId}:theme`;
@@ -876,7 +912,7 @@ async function shareBoard() {
   url.hash = new URLSearchParams({ board: boardId }).toString();
   try {
     if (navigator.share) {
-      await navigator.share({ title: "Little Things moodboard", url: url.href });
+      await navigator.share({ title: `${boardName} · Little Things`, url: url.href });
       return;
     }
     if (navigator.clipboard && window.isSecureContext) {
@@ -892,6 +928,58 @@ async function shareBoard() {
     }
   }
 }
+
+function openBoard(id) {
+  if (!BOARD_ID_PATTERN.test(id || "")) return;
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = new URLSearchParams({ board: id }).toString();
+  location.assign(url.href);
+}
+
+function renderBoardList() {
+  const list = document.querySelector("#board-list");
+  list.replaceChildren();
+  const savedBoards = loadSavedBoards();
+  if (BOARD_ID_PATTERN.test(boardId) && !savedBoards.some((entry) => entry.id === boardId)) {
+    savedBoards.unshift({ id: boardId, name: boardName, updatedAt: Date.now() });
+  }
+  savedBoards.forEach((entry) => {
+    const button = document.createElement("button");
+    button.className = "board-list-item";
+    button.type = "button";
+    button.disabled = entry.id === boardId;
+    const name = document.createElement("span");
+    name.className = "board-list-name";
+    name.textContent = entry.name;
+    const status = document.createElement("span");
+    status.className = "board-list-status";
+    status.textContent = entry.id === boardId ? "Current" : "Open";
+    button.append(name, status);
+    if (entry.id !== boardId) button.addEventListener("click", () => openBoard(entry.id));
+    list.append(button);
+  });
+}
+
+function closeBoardsDialog() {
+  document.querySelector("#boards-dialog").close();
+}
+
+document.querySelector("#boards-button").addEventListener("click", () => {
+  renderBoardList();
+  document.querySelector("#boards-dialog").showModal();
+});
+document.querySelector("#close-boards-dialog").addEventListener("click", closeBoardsDialog);
+document.querySelector("#done-boards-dialog").addEventListener("click", closeBoardsDialog);
+document.querySelector("#create-board-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = document.querySelector("#new-board-name");
+  const name = input.value.trim().slice(0, 40);
+  if (!name) return;
+  const newBoardId = crypto.randomUUID().replace(/-/g, "");
+  rememberBoard(newBoardId, name);
+  openBoard(newBoardId);
+});
 
 function applyTheme(name) {
   const theme = themes[name];

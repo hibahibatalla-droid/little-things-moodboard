@@ -6,7 +6,7 @@ A playful, responsive space for collecting photos, comments, notes, and memories
 
 Open the public site over HTTPS or open `index.html` in a modern browser. Create a monthly album or a named custom album, choose multiple photos (up to 5 MB each), add comments to photos, and rearrange cards with the touch-friendly handle or arrow keys. Custom albums can be shared or private. The display name shown on contributions is still a friendly label; use the **Sign in** button to create an email/password account and a unique username for selective sharing.
 
-The shared board uses Firebase Realtime Database. Anyone with its invite link can view and edit shared-board albums, so only share links with people you trust. A private album stays in this browser on this device and is not uploaded or visible to invite-link holders. Private albums are not protected by a login, do not sync to your other devices, and may be removed if you clear this site's browser data.
+Use **My boards** to create separate boards or switch between board links opened in this browser. Each board has its own invite link and content. The board list is stored only in this browser; opening a board invite on another device adds that board there. Boards use the existing invite-link access model, not account-private access: anyone with a board's invite link can view and edit its shared content, so only share links with people you trust. A private album stays in this browser on this device and is not uploaded or visible to invite-link holders. Private albums are not protected by a login, do not sync to your other devices, and may be removed if you clear this site's browser data.
 
 ### Create an account and share with selected friends
 

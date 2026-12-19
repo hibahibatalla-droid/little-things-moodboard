@@ -45,7 +45,8 @@ button { cursor: pointer; }
 .profile-button { display: inline-flex; align-items: center; gap: 7px; padding: 3px 8px 3px 3px; border: 1px solid rgba(42,40,35,.1); border-radius: 22px; color: #514e47; background: rgba(255,255,255,.55); font-size: 11px; font-weight: 600; }
 .profile-button:focus-visible, .rename-album-button:focus-visible, .album-tab:focus-visible, .photo-comment-button:focus-visible { outline: 3px solid #aa91c6; outline-offset: 3px; }
 .profile-initial { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: white; background: #827096; font-size: 11px; }
-.invite-button { min-height: 34px; padding: 0 12px; gap: 6px; }
+.invite-button, .boards-button { min-height: 34px; padding: 0 12px; gap: 6px; }
+.boards-button { font-size: 10px; }
 .home-button { min-height: 34px; padding: 0 10px; gap: 6px; font-size: 10px; }
 
 .board-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 72px 0 36px; }
@@ -142,6 +143,12 @@ h1 em { color: var(--accent); font-weight: 500; }
 .friend-form-row .dialog-input { min-width: 0; flex: 1; }
 .friend-form-row .button { min-height: 40px; }
 .friend-list, .friend-select-list { display: grid; gap: 8px; max-height: 240px; margin-top: 14px; overflow-y: auto; }
+.board-list { display: grid; gap: 8px; max-height: 220px; margin: 14px 0 18px; overflow-y: auto; }
+.board-list-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid rgba(42,40,35,.09); border-radius: 8px; color: #514e47; background: #fbfaf6; text-align: left; }
+.board-list-item:disabled { cursor: default; border-color: rgba(130,112,150,.25); background: #eee8f5; }
+.board-list-name { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.board-list-status { flex: 0 0 auto; color: #89867e; font-size: 10px; }
+.board-list-item:disabled .board-list-status { color: #5e4d6b; font-weight: 700; }
 .friend-row, .friend-select-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(42,40,35,.09); border-radius: 8px; color: #514e47; background: #fbfaf6; font-size: 12px; }
 .friend-select-option { cursor: pointer; }
 .friend-select-option input { width: 16px; height: 16px; accent-color: #827096; }
@@ -173,9 +180,9 @@ h1 em { color: var(--accent); font-weight: 500; }
   .member-stack { display: flex; padding-left: 3px; }
   .member-avatar, .member-more { width: 24px; height: 24px; }
   .member-avatar:nth-child(n+3), .member-more:nth-child(n+3) { display: none; }
-  .profile-label, .invite-label, .home-label { display: none; }
+  .profile-label, .invite-label, .home-label, .boards-label { display: none; }
   .profile-button { padding: 2px; }
-  .invite-button { width: 34px; padding: 0; }
+  .invite-button, .boards-button { width: 34px; padding: 0; }
   .home-button { width: 34px; padding: 0; }
   .brand { font-size: 17px; }
   .board-heading { align-items: flex-start; flex-direction: column; padding: 48px 0 24px; gap: 20px; }
