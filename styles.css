@@ -103,8 +103,6 @@ h1 em { color: var(--accent); font-weight: 500; }
 .mood-card:hover { z-index: 1; transform: translateY(-3px) rotate(0); box-shadow: 0 10px 24px rgba(43,39,31,.12); }
 .photo-wrap { position: relative; min-height: 110px; background: #e7e2d9; }
 .photo-wrap img { display: block; width: 100%; max-height: 310px; object-fit: cover; }
-.photo-caption { padding: 12px 14px 14px; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size: 15px; color: #38372f; }
-.photo-author { padding: 0 14px 10px; color: #8a867c; font-size: 9px; }
 .photo-comments { display: grid; gap: 7px; padding: 0 12px 12px; }
 .photo-comment { display: grid; gap: 5px; margin: 0; padding: 9px 10px; border-radius: 7px; color: #514e47; background: rgba(245,242,235,.82); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .photo-comment-author { color: #8a867c; font-size: 9px; }

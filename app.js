@@ -490,23 +490,11 @@ function createCard(item) {
     wrap.className = "photo-wrap";
     const image = document.createElement("img");
     image.src = item.src;
-    image.alt = item.caption || "A photo on the moodboard";
+    image.alt = "A photo on the moodboard";
     image.loading = "lazy";
     image.draggable = false;
     wrap.append(image);
     card.append(wrap);
-    if (item.caption) {
-      const caption = document.createElement("div");
-      caption.className = "photo-caption";
-      caption.textContent = item.caption;
-      card.append(caption);
-    }
-    if (item.author) {
-      const credit = document.createElement("div");
-      credit.className = "photo-author";
-      credit.textContent = `Added by ${item.author}`;
-      card.append(credit);
-    }
     const commentList = document.createElement("div");
     commentList.className = "photo-comments";
     (item.comments || []).forEach((comment) => {
@@ -524,7 +512,7 @@ function createCard(item) {
     addComment.className = "photo-comment-button";
     addComment.type = "button";
     addComment.textContent = "＋ Add a comment";
-    addComment.setAttribute("aria-label", `Add a comment to ${item.caption || "this photo"}`);
+    addComment.setAttribute("aria-label", "Add a comment to this photo");
     addComment.addEventListener("click", () => openCommentDialog(item.id));
     commentList.append(addComment);
     card.append(commentList);
@@ -931,8 +919,6 @@ document.querySelector("#image-input").addEventListener("change", async (event) 
         id: crypto.randomUUID(),
         type: "image",
         src: await readImage(file),
-        caption: file.name.replace(/\.[^.]+$/, "").slice(0, 120),
-        author: displayName || "A friend",
         comments: []
       };
     } catch (error) {
