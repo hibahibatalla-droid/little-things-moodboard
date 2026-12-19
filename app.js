@@ -4,7 +4,8 @@ const BOARD_ID_PATTERN = /^[A-Za-z0-9_-]{20,}$/;
 const MAX_ALBUMS = 500;
 const MAX_ITEMS_PER_ALBUM = 200;
 const MAX_COMMENTS_PER_PHOTO = 40;
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_DATA_URL_LENGTH = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 128;
 const NOTE_COLORS = ["lilac", "yellow", "green", "pink"];
 const themes = {
   cream: { page: "#f7f5ef", accent: "#9180a7" },
@@ -110,7 +111,7 @@ function validItem(item) {
       && (item.author === undefined || (typeof item.author === "string" && item.author.length <= 40))
       && (item.color === undefined || NOTE_COLORS.includes(item.color));
   }
-  if (item.type !== "image" || typeof item.src !== "string" || item.src.length > 3_000_000) return false;
+  if (item.type !== "image" || typeof item.src !== "string" || item.src.length > MAX_IMAGE_DATA_URL_LENGTH) return false;
   if (!item.src.startsWith("data:image/") && /^(?:[a-z]+:|\/\/)/i.test(item.src)) return false;
   if (item.caption !== undefined && (typeof item.caption !== "string" || item.caption.length > 120)) return false;
   if (item.comments !== undefined) {
@@ -781,7 +782,7 @@ document.querySelector("#image-input").addEventListener("change", async (event) 
   const invalidCount = files.length - imageFiles.length;
   const fullCount = imageFiles.length - validFiles.length;
   const skippedMessages = [];
-  if (invalidCount) skippedMessages.push(`${invalidCount} file${invalidCount === 1 ? " was" : "s were"} skipped; choose images under 2 MB each.`);
+  if (invalidCount) skippedMessages.push(`${invalidCount} file${invalidCount === 1 ? " was" : "s were"} skipped; choose images 5 MB or smaller.`);
   if (fullCount) skippedMessages.push(`Only ${availableSlots} more item${availableSlots === 1 ? "" : "s"} fit in this album.`);
   const loadedImages = await Promise.all(validFiles.map(async (file) => {
     try {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "little-things-shell-v1";
+const CACHE_NAME = "little-things-shell-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
